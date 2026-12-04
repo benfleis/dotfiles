@@ -1,0 +1,7 @@
+# Global prettier fallback, passed with --config when a project has no prettier
+# config of its own (conform, agents). Markdown only: 79 columns, rewrapped.
+overrides:
+  - files: ["*.md", "*.markdown"]
+    options:
+      proseWrap: always
+      printWidth: 79
