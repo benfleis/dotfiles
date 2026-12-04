@@ -1,0 +1,39 @@
+# Global markdownlint rules (markdownlint-cli2 --config). One file for neovim
+# (nvim-lint, conform) and agents. A repo's own .markdownlint* file replaces
+# it (for that tree), it does not add to it.
+default: true
+# 79 columns, like prettier's printWidth and atc check. Headings cannot wrap;
+# code blocks and tables are left alone.
+MD013:
+  line_length: 79
+  headings: false
+  code_blocks: false
+  tables: false
+# Nested lists indent 2, under the text after "- " (prettier does the same).
+MD007:
+  indent: 2
+# Tabs in code blocks (pasted TSV, Makefiles) stay.
+MD010:
+  code_blocks: false
+# Same heading text under different parents is fine (TODO.md dates, "Notes").
+MD024:
+  siblings_only: true
+# A wrapped line may start with a ref (#26900); --fix would make it a heading.
+MD018: false
+# --fix must not change words: these rewrite text (a heading's final "." is
+# part of a TODO entry's ref; "stack/*, tmp/*" is not emphasis; a prose line
+# may start with "+"; bare URLs stay as written).
+MD004: false # list marker style
+MD026: false # trailing punctuation in headings
+MD034: false # bare URLs
+MD037: false # spaces inside emphasis
+MD049: false # emphasis style
+MD050: false # strong style
+MD023: false # indented headings (a '#' line indented in a list)
+MD029: false # ordered list numbers (items are referred to by number)
+MD038: false # spaces inside code spans
+MD040: false # fence language (agents often leave it out)
+MD060: false # table column style (new in 0.42, noisy on hand-made tables)
+MD033: false # inline HTML (<details>, <summary>)
+MD036: false # emphasis used as a heading
+MD041: false # first line need not be a heading
