@@ -5,7 +5,6 @@
   },
   "syntaxHighlightingDisabled": false,
   "tui": "fullscreen",
-  "skipDangerousModePermissionPrompt": true,
   "theme": "auto",
   "editorMode": "vim",
   "agentPushNotifEnabled": true
