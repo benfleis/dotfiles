@@ -94,31 +94,10 @@ Branch names and commit leads: use conventional-commit prefixes -- `feat/`, `fix
 branches; `feat:`, `fix:`, `chore:` for commit leads. Others: `build`, `ci`, `docs`, `style`,
 `refactor`, `perf`, `test`.
 
-## DuckDB projects (core, extensions, etc.)
-
-In sqllogictest (.test) files, separate logical segments with a labeled section header in this
-style:
-
-```
-# -----------------------------------------------------------------------------
-# Section Name
-#
-```
-
-The separator is `#` followed by 77 dashes. The trailing lone `#` line always closes the header
-block. Use this consistently when writing or editing test files in any DuckDB project.
-
-Each `require` statement must be separated from adjacent `require` statements by a blank line.
-
-In test files, reference environment variables with the bare-brace `{FOO}` form only -- never the
-shell-style `${FOO}` form.
-
-When a DuckDB/SQL test is written in Python, SQL stays the language of the test. Write it for a
-reader of the SQL, not of the Python: whole statements in the source, the expected result next to
-the query, and a visible difference between setup statements and the statements under test, as
-sqllogictest gives with `statement ok` / `query`. Python supplies parameters and templates around
-the SQL, and what SQL cannot do (servers, clocks, concurrency).
-
 ## Workspace rules
+
+@~/.config/agents/AGENTS.md
+
+This machine's own rules, if present (they win where they differ):
 
 @/opt/workspace/config/agents/AGENTS.md

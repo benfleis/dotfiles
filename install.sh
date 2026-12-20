@@ -103,6 +103,23 @@ function install_skills {
     done
 }
 
+# The shared agent rules: one file for every harness. The per-machine layer
+# ($WORKSPACE/config/agents/AGENTS.md, administered by hand) is read on top of it.
+# Claude imports the literal ~/.config/agents/AGENTS.md, so that link is made even when
+# XDG_CONFIG_HOME points elsewhere. Returns the number of links it could not make.
+function install_agents_md {
+    local tgt failed=0
+    for tgt in "$HOME/.config/agents/AGENTS.md" "${XDG_CONFIG_HOME:-$HOME/.config}/agents/AGENTS.md" \
+        "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md" "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"; do
+        mkdir -p "$(dirname "$tgt")" && link "$tgt" "$PWD/agents/AGENTS.md" || failed=$((failed + 1))
+    done
+    if ((failed)); then
+        echo "WARNING: the shared agents/AGENTS.md is not linked for $failed harness(es) (see above):"
+        echo "         move the local rules into \$WORKSPACE/config/agents/AGENTS.md, then rerun."
+    fi
+    return $failed
+}
+
 function main {
     # link all dotfiles/foo -> $HOME/foo
     for name in $dots; do
@@ -152,6 +169,7 @@ function main {
     done
 
     install_skills
+    install_agents_md || agents_md_failed=1
 
     # install everything in the mise spec (dotfiles/config/mise); its shims_dir
     # setting puts the shims in ~/.local/bin
@@ -162,7 +180,8 @@ function main {
     fi
     # run from / -- mise finds itself by PATH lookup and accepts a *directory* named
     # mise, so a ./mise dir plus an empty (cwd) PATH entry gives shims pointing at it
-    (cd / && mise install --yes && mise reshim -f)
+    (cd / && mise install --yes && mise reshim -f) || return 1
+    return ${agents_md_failed:-0}
 }
 
 main
