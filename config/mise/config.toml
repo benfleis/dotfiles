@@ -25,7 +25,7 @@ go = "1.27.1"
 herdr = "0.9.5"
 jq = "1.8.2"
 lua = "5.5.1"
-mold = { version = "3.0.0", os = ["linux", "macos"] }
+mold = { version = "3.0.0", os = ["linux"] }
 node = "22.23.3"
 pi = "1.10.0"
 rclone = "1.75.1"
