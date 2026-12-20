@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 # Coarse "kind of learning" categories, in index display order. Free-form
-# domain labels (duckdb, azure, delta, databricks, ...) go in `tags`.
+# domain labels (the product, docker, ci, ...) go in `tags`.
 CATEGORY_ORDER = [
     "build",
     "infrastructure",
@@ -231,7 +231,7 @@ def main() -> int:
     n.add_argument("--project", help="override project (default: git repo / cwd)")
     n.add_argument("--title")
     n.add_argument("--category", help=f"one of: {', '.join(CATEGORY_ORDER)}")
-    n.add_argument("--tags", help="comma-separated, e.g. duckdb,vcpkg,ci")
+    n.add_argument("--tags", help="comma-separated, e.g. myproduct,vcpkg,ci")
     n.add_argument("--summary")
     n.set_defaults(func=cmd_new)
 

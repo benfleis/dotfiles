@@ -9,7 +9,7 @@ title: Short human title
 date: YYYY-MM-DD
 project: repo-basename
 category: build | infrastructure | release | debugging | feature | design | ops | research
-tags: [duckdb, vcpkg, ci]
+tags: [myproduct, vcpkg, ci]
 summary: One-line summary used verbatim in the MEMORY.md index.
 related: [other-archive-filename-without-ext]
 ---

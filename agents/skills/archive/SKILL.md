@@ -79,9 +79,8 @@ Two axes — pick both:
   `build`, `infrastructure`, `release`, `debugging`, `feature`, `design`,
   `ops`, `research`.
 - **tags** — free-form domain/topic labels (used for grep + relevance):
-  e.g. `duckdb`, `vcpkg`, `ci`, `azure`, `delta`, `unity_catalog`,
-  `delta-kernel`, `databricks`, `ducktest`. Add whatever fits — new tags
-  need no registration.
+  e.g. the product or repo you work on, `vcpkg`, `ci`, `docker`, `rust`.
+  Add whatever fits — new tags need no registration.
 
 Rule of thumb: the extension or product you're working on is a **tag**; what
 kind of problem it was is the **category**.

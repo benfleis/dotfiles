@@ -1,15 +1,20 @@
 ---
 name: my-review
-description: The default skill for any bare "review" request ("review 413", "review delta#357", "review this PR/branch/diff") on DuckDB-related code - duckdb/duckdb core, extensions (delta, unity_catalog, azure, iceberg, ...), client drivers - including pre-PR local diffs. A review is always dual and blind - one by the best Claude model, one by the best GPT (Codex) model - merged into one consolidated report, unless the user asks for a single review. Reads the PR description first and reviews it with the code (does it sketch what and how, does it match the diff; suggests a better one). For delta and unity_catalog PRs, compares syntax, features and use cases with duckdb-iceberg. Checks PR feedback, finds correctness, design and API risks CI cannot catch, adds repros for breakages, and writes a local report; never posts to GitHub.
+description: The default skill for any bare "review" request ("review 413", "review <repo>#357", "review this PR/branch/diff") on code in the repos this machine works on, including pre-PR local diffs. A review is always dual and blind - one by the best Claude model, one by the best GPT (Codex) model - merged into one consolidated report, unless the user asks for a single review. Reads the PR description first and reviews it with the code (does it sketch what and how, does it match the diff; suggests a better one). Adds the per-repo checks the machine's site file names (for example a comparison with a sibling project). Checks PR feedback, finds correctness, design and API risks CI cannot catch, adds repros for breakages, and writes a local report; never posts to GitHub.
 ---
 
-# Review DuckDB PR
+# Review a PR
+
+**Site layer.** First read `${AGENTS_SITE:-${WORKSPACE:-/opt/workspace}/config/agents/site}/my-review.md` if it exists. It names the models and
+how to run them on this machine, the review output root, and extra per-repo sections (checks,
+comparisons, conventions). Follow its sections as if written here; where it and this file differ, the
+site file wins.
 
 "Review" means this whole skill: two blind reviews and one consolidated report. Run a single review only when the user asks for one ("single review", "just you", or one named model), or when the one starting it picks one for a trivial PR (see "Effort: when to go all-in").
 
 ## Two Blind Reviews, One Report
 
-Every review is done twice, independently: once by the best Claude model and once by the best GPT model. The session that was asked for the review is the **consolidator**: it starts the reviews, waits for both reports, and writes the consolidated report. Everything below this section (Workflow, PR Description, Iceberg Comparison, Review Focus, prose rules, Final Summary) is what each reviewer does.
+Every review is done twice, independently: once by the best Claude model and once by the best GPT model. The session that was asked for the review is the **consolidator**: it starts the reviews, waits for both reports, and writes the consolidated report. Everything below this section (Workflow, PR Description, the site's per-repo sections, Review Focus, prose rules, Final Summary) is what each reviewer does.
 
 ### Roles
 
@@ -20,7 +25,7 @@ Every review is done twice, independently: once by the best Claude model and onc
 ### Setup (consolidator)
 
 1. Confirm the target as in Workflow step 1 (PR number and repo, or local diff and base). Record the head SHA; both reviewers review that same SHA.
-2. Pick the output paths. In `/opt/workspace`: `state/tasks/reviews/<YYYY-MM-DD>/review-<pr>-<tag>/report.md` per reviewer, where `<tag>` is the short model name (`fable`, `astra`, ...), and `state/tasks/reviews/<YYYY-MM-DD>/review-<pr>-summary.md` for the consolidated report. For a local diff use the branch or topic name in place of `<pr>`. Elsewhere, ask the user for a directory, or use `./review-<pr>/<tag>/report.md` and `./review-<pr>/summary.md`.
+2. Pick the output paths. Under the review root the site file names (in a task-notes tree: `reviews/<YYYY-MM-DD>/`): `review-<pr>-<tag>/report.md` per reviewer, where `<tag>` is the short model name (`fable`, `astra`, ...), and `review-<pr>-summary.md` for the consolidated report. For a local diff use the branch or topic name in place of `<pr>`. Elsewhere, ask the user for a directory, or use `./review-<pr>/<tag>/report.md` and `./review-<pr>/summary.md`.
 3. Give each reviewer its own checkout so the two do not move each other's HEAD: a detached worktree per reviewer, e.g. `git fetch upstream pull/<pr>/head && git worktree add --detach <repo>/local/review-<pr>-<tag> FETCH_HEAD`. For a local diff, both may read the same tree, but neither edits it; a reproducer goes in the reviewer's own worktree.
 4. Write one prompt and give it, unchanged except for the role's paths, to both reviewers:
 
@@ -35,12 +40,11 @@ Every review is done twice, independently: once by the best Claude model and onc
 
 ### Models and where they run
 
-The strongest reviewer on each side, as of 2026-11-04 (top Bedrock price tier of each family; both smoke-tested in pi and Codex on the host), with the default level of each:
-
-| side | model | default level | tag |
-| --- | --- | --- | --- |
-| Claude | `global.anthropic.claude-fable-5-1` (pi: `amazon-bedrock/...`) | `max` | `fable` |
-| GPT | `openai.gpt-6-astra` (Codex) / `global.openai.gpt-6-astra` (pi) | `xhigh` | `astra` |
+Each side runs the strongest model of its family that this machine can reach: one Claude model and one
+GPT model, each at its top reasoning level. The site file names the exact ids, the provider and its flags,
+and the short tag of each (for example `fable`, `astra`). Without one, use what `pi --list-models claude`
+and `pi --list-models openai` (or the harness's own list) show at the top tier, and name the model in the
+report header.
 
 If a name is gone, take the top tier of the newest family from `pi --list-models claude` / `pi --list-models openai` (Claude: Fable above Opus above Sonnet; GPT: Astra above Sol above Terra/Luna) and name the model in the report header. Always pass the level: without `-c model_reasoning_effort`, Codex logs `reasoning effort: none` and the model runs at its own default (`medium`).
 
@@ -56,7 +60,7 @@ Take the first row that applies:
 
 | the change | shape | levels |
 | --- | --- | --- |
-| **High risk.** Touches storage, transactions, concurrency, serialization or wire format, caching or invalidation, credentials or secrets. Or adds or changes public syntax, options, functions, defaults or errors. Or changes behaviour that its tests barely cover. Or is a design or architecture change. | all-in: both sides, full Workflow, probes and repros; iceberg comparison for delta/uc | Fable `max` + Astra `xhigh` (Astra `max` for design work) |
+| **High risk.** Touches storage, transactions, concurrency, serialization or wire format, caching or invalidation, credentials or secrets. Or adds or changes public syntax, options, functions, defaults or errors. Or changes behaviour that its tests barely cover. Or is a design or architecture change. | all-in: both sides, full Workflow, probes and repros, and the site's per-repo sections | Fable `max` + Astra `xhigh` (Astra `max` for design work) |
 | **Normal.** Bug fix or feature whose behaviour change the added tests cover | both sides, full Workflow | Fable `max` + Astra `xhigh` (the default) |
 | **Low risk.** Mechanical (bump, rename, generated code), docs or test-only, or a small change with no behaviour change | one side, Astra (fast; runs probes cheaply); skip probes unless something looks off | Astra `high` |
 | **Re-review.** Fix-ups after an earlier review of the same PR | one side, the one that found the most; scope: the diff since the reviewed head, and whether each earlier finding is resolved | that side's level from the first review |
@@ -84,29 +88,20 @@ Log the cost of every run: Codex prints `tokens used` at the end of `run.log`; p
 
 Smoke-test each side before forking (`Reply with: ok`, `timeout 180`). A command that is on `PATH` but fails at once (auth, unknown model, region) counts as missing.
 
-| where | Claude side | GPT side |
-| --- | --- | --- |
-| host pi (default) | `pi -p` with Fable | `codex exec` on Bedrock (flags below; host `~/.codex` has no provider, and its OpenAI login gives 401); fallback `pi -p` with Astra |
-| iso pi (sandbox) | `pi -p` with Fable | `codex exec` (iso config sets Bedrock, us-east-1, `danger-full-access`); fallback `pi -p` with Astra |
-| Claude Code | Task subagent or `claude -p --model <claude id>`; fallback `pi -p` | `codex exec`, fallback `pi -p` |
-| Codex | `claude -p` or `pi -p` with Fable | itself, if on Astra |
+Where each side runs, and the exact command shapes (provider flags, sandbox and network settings),
+are in the site file. The shapes without them (run each in the background, log beside its report, and
+wait for the report file and the process exit):
 
-Command shapes (run each in the background, log beside its report, and wait for the report file and the process exit):
-
-    # GPT via Codex. On the host add: -c model_provider=amazon-bedrock
-    #   -c model_providers.amazon-bedrock.aws.region=us-east-1 (gpt-6 404s in other regions)
-    #   -s workspace-write -c sandbox_workspace_write.network_access=true (network for gh).
-    # In iso, the config already sets the provider and danger-full-access (bubblewrap cannot start there).
-    codex exec -m openai.gpt-6-astra -c model_reasoning_effort=xhigh \
+    # GPT via Codex
+    codex exec -m <gpt model> -c model_reasoning_effort=xhigh \
         -C <worktree> --add-dir <report dir> \
         -o <report dir>/last-message.md "<prompt>" > <report dir>/run.log 2>&1 &
 
-    # Claude via pi (GPT fallback: amazon-bedrock/global.openai.gpt-6-astra --thinking xhigh)
-    pi -p --no-session --mode json --model amazon-bedrock/global.anthropic.claude-fable-5-1 \
+    # Claude via pi
+    pi -p --no-session --mode json --model <claude model> \
         --thinking max "<prompt>" > <report dir>/run.jsonl 2>&1 &
 
-    # Claude via Claude Code headless: prompt on stdin (--allowedTools/--add-dir take lists);
-    # --dangerously-skip-permissions only inside iso-claude, never on the host.
+    # Claude via Claude Code headless: prompt on stdin (--allowedTools/--add-dir take lists)
     printf '%s\n' "<prompt>" | claude -p --model <model> --permission-mode acceptEdits \
         --add-dir <worktree> <report dir> \
         --allowedTools "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git status:*)" \
@@ -132,9 +127,9 @@ Write it after both reports exist, next to them (`review-<pr>-summary.md`). Name
 2. **Agreed findings.** Found by both, by severity, with file/line, crediting each ("both reviewers", or `Fable M1 / Astra P3`).
 3. **Found by one reviewer only**, grouped per reviewer. For each, say whether you checked it and whether it holds; a finding the other reviewer contradicts is listed with both views, not dropped.
 4. **PR description.** The merged verdict on it, and one suggested description if either reviewer found it short (pick or merge theirs; do not write a third).
-5. **Iceberg comparison** (delta/uc only): merged, keeping each gap once.
+5. **Per-repo sections** from the site file (when they apply): merged, keeping each point once.
 6. **Behaviour changes** the change brings that a user or caller will notice, even when both call them correct.
-7. **Decisions for the owner.** The open questions from both reports, merged, each with the reviewers' recommendations. **Each one is also filed** as a `Kind: question` entry in the topic TODO (`atc note`, then `Kind:` and `Parent:` on their own lines, `- [n]` options, the recommendation marked), whose first body line is `Blocks: <what cannot proceed until it is answered>` (e.g. `Blocks: merge uc#159-uc-ctas`, or `Blocks: nothing (follow-up)`). A decision that is only in the summary is invisible to the owner's view.
+7. **Decisions for the owner.** The open questions from both reports, merged, each with the reviewers' recommendations. **Each one is also filed** as a `Kind: question` entry in the topic TODO (`atc note`, then `Kind:` and `Parent:` on their own lines, `- [n]` options, the recommendation marked), whose first body line is `Blocks: <what cannot proceed until it is answered>` (e.g. `Blocks: merge web#159--signup-form`, or `Blocks: nothing (follow-up)`). A decision that is only in the summary is invisible to the owner's view.
 
 Keep the detail in the reviewer reports and link them; the consolidated report is the one the owner reads first. The prose rules below apply to it too. Do not post it.
 
@@ -142,7 +137,7 @@ Keep the detail in the reviewer reports and link them; the consolidated report i
 
 1. Confirm the target PR number and URL. If the URL and requested checkout number disagree, inspect both PR headers and ask or infer conservatively before changing the worktree.
    - Pre-PR / local-diff case: if there is no PR number (a not-yet-pushed branch or working-tree change), skip the `gh` checkout steps and review the local diff directly with `git diff` / `git diff <base>...HEAD`. All Review Focus, Investigation, and Final Summary sections still apply.
-2. Read the PR description first, before the diff, and write down what it claims (see "PR Description" below). Then read the commits, changed files, top-level comments, submitted reviews, and inline review comments. Use `gh pr view` for supported fields and `gh api repos/<owner>/<repo>/pulls/<pr>/comments` plus `gh api repos/<owner>/<repo>/issues/<pr>/comments` for comments not exposed by `gh pr view` — use the PR's actual owner/repo (`gh repo view --json nameWithOwner`), don't assume `duckdb/duckdb`. For a local diff, the branch's commit messages (or the user's summary) stand in for the description.
+2. Read the PR description first, before the diff, and write down what it claims (see "PR Description" below). Then read the commits, changed files, top-level comments, submitted reviews, and inline review comments. Use `gh pr view` for supported fields and `gh api repos/<owner>/<repo>/pulls/<pr>/comments` plus `gh api repos/<owner>/<repo>/issues/<pr>/comments` for comments not exposed by `gh pr view` — use the PR's actual owner/repo (`gh repo view --json nameWithOwner`), don't assume a default repo. For a local diff, the branch's commit messages (or the user's summary) stand in for the description.
 3. Treat later PR feedback as more important than earlier feedback because author changes or reviewer decisions may supersede older comments. Explicitly note when there is no feedback to verify.
 4. Check `git status --short` before checkout or edits. Never discard unrelated local changes. Checkout the requested PR with `gh pr checkout <pr>` unless the worktree is already on the exact PR head.
 5. Run builds/tests only when the user asks, when local inspection requires a built artifact, or when a targeted probe is needed to confirm a suspected issue. Do not spend review time proving that the existing test suite or formatter passes; CI already checks that.
@@ -150,7 +145,7 @@ Keep the detail in the reviewer reports and link them; the consolidated report i
    Do not drop non-blocking structural/API/design or implementation-quality concerns from the initial review summary just because a higher-severity correctness finding exists. If a concern is worth mentioning when asked later, include it in the first summary as a lower-severity finding, quality note, residual risk, or explicit "not a blocker" note.
 7. Verify whether PR feedback has been implemented. Quote or summarize the relevant feedback and point to the current code/test state that addresses or misses it.
 8. Use existing tests as documentation for expected behavior and coverage gaps. Run focused tests or ad hoc SQL only when they exercise a newly suspected edge case, validate a minimal repro, or cover behavior that CI is unlikely to exercise.
-9. If a breakage is found, add a minimal reproducer before reporting it, unless the user asks for a different location. In duckdb/duckdb core the convention is `test/temp.test`; for extensions/drivers, use an equivalent scratch/temp test location if the repo has one, or ask the user where to put it. Keep the reproducer concise and runnable.
+9. If a breakage is found, add a minimal reproducer before reporting it, unless the user asks for a different location. Use the repo's scratch test location (the site file names it per repo); if none is known, ask the user where to put it. Keep the reproducer concise and runnable.
 10. Collaborate before finalizing: ask the user for their opinion on one or two specific uncertain code points, especially where judgment rather than proof drives the review.
 11. Do not post a PR review, comments, or summary via the GitHub API. Produce a local summary only.
 
@@ -164,24 +159,9 @@ Judge, and report under its own heading:
 - **Match.** Does it match the diff: claimed behaviour that the code does not do, code that changes behaviour the description does not mention (new options, defaults, errors, removed paths), stale text from an earlier revision.
 - **Feedback.** Point out what is missing or wrong. If it falls short, write a suggested description (a few lines, the author's voice, no review jargon) the author can paste.
 
-For our own PRs, the author runs one Codex tightening pass on the description after the last code change and before hand-off (`config/agents/AGENTS.md`, "PR descriptions"); this review's feedback is input to that pass, not a replacement for it.
+For our own PRs, the author runs one tightening pass on the description after the last code change and before hand-off (workspace rules, "PR descriptions"); this review's feedback is input to that pass, not a replacement for it.
 
 A mismatch between description and diff is a finding, ranked like any other: it is often the first sign that the code does something the author did not intend.
-
-## Iceberg Comparison (delta and unity_catalog)
-
-For a duckdb-delta or unity_catalog PR that adds or changes user-facing syntax, options, functions, catalog/secret behaviour, or a scan/write feature, compare it with duckdb-iceberg. Skip it (say "not applicable" in one line) for internal fixes with no user-visible surface.
-
-Checkout (read-only, shared): use `/opt/workspace/src/d/iceberg` or, if that is absent, `/opt/workspace/src/d/ice`; if neither exists, `git clone https://github.com/duckdb/duckdb-iceberg /opt/workspace/src/d/iceberg` (no submodules). Run `git -C <dir> fetch origin` at the start of each review, then read `origin/main` with `git grep origin/main -- src test` and `git show origin/main:<path>`. Never check out, build or edit there: other agents read the same tree.
-
-Report, in a short table or list:
-
-- **Name and syntax.** What iceberg calls the same thing (function, `ATTACH`/`TYPE` option, secret field, setting, pragma), and how the spelling, defaults and argument shapes differ.
-- **Behaviour.** Semantics in edge cases: errors, time travel, snapshot pinning, credential refresh, pushdown, partitioning, write and commit rules.
-- **Gaps either way.** What iceberg has that delta/uc lacks, and the reverse, with the iceberg file/test that shows it.
-- **Use case.** Whether a user moving between the two formats would be surprised, and whether the PR should align its name or behaviour with iceberg (a recommendation, not a blocker unless the mismatch is a correctness or API-consistency issue).
-
-Cite iceberg at its `origin/main` short SHA.
 
 ## GitHub Read-Only Access
 
@@ -198,10 +178,10 @@ Never run or request write/mutating commands: `gh pr review`, `gh pr comment`, `
 
 Look for issues CI is unlikely to find. Do not report pure formatting, generated-file style, or routine suite failures unless the user specifically asks; those belong to CI.
 
-- Correctness beyond existing coverage: focus on the invariants of the subsystem actually touched (parsing/binding, execution, catalog/scan integration, protocol/wire format, type conversion — whichever apply) and boundary cases not exercised by added tests. See the duckdb/duckdb-core-specific list below for engine-internal risk areas.
+- Correctness beyond existing coverage: focus on the invariants of the subsystem actually touched (parsing/binding, execution, catalog/scan integration, protocol/wire format, type conversion — whichever apply) and boundary cases not exercised by added tests. The site file may add a risk list per repo.
 - Structural/API/design: whether the change introduces duplicate sources of truth, unclear ownership, leaky layering, inconsistent contracts across callers, unsafe defaults, missing invalidation, confusing names, or behavior that future contributors can easily misuse.
-- Implementation quality: whether the approach is scoped to the intended subsystem, preserves invariants, has safe bailouts, uses existing DuckDB (or driver-toolkit) helper APIs, and avoids unrelated churn.
-- Duplication: when new code mirrors existing logic elsewhere in the repo (e.g. core parser/binder/execution, or an extension's existing scan/catalog code), cite the source and duplicate locations. Decide whether it is acceptable local repetition, a shared-helper candidate, or a maintenance risk, and report that judgment in the first review summary if non-trivial.
+- Implementation quality: whether the approach is scoped to the intended subsystem, preserves invariants, has safe bailouts, uses the repo's existing helper APIs, and avoids unrelated churn.
+- Duplication: when new code mirrors existing logic elsewhere in the repo (e.g. an existing parser, scan or catalog path), cite the source and duplicate locations. Decide whether it is acceptable local repetition, a shared-helper candidate, or a maintenance risk, and report that judgment in the first review summary if non-trivial.
 - Near-duplicate control flow: when two or more paths perform the same operation with small local variations, compare their side effects as well as their main result. Look for drift in invalidation, logging, metrics, cleanup, error wrapping, retry bounds, locks, and state updates. Prefer a shared core with thin adapters when the behavior is meant to stay identical.
 - Helper shape and ownership: when a new helper needs many callbacks, boolean switches, or loosely related parameters, check whether it is carrying multiple responsibilities. Consider whether a small request/context struct, policy object, or existing local abstraction would make the contract clearer.
 - Header/API exposure: review newly added declarations for visibility and grouping. Keep overrides and public APIs easy to find, move implementation helpers to private/protected scope where possible, and avoid exporting helpers only because they were convenient during implementation.
@@ -248,7 +228,7 @@ Three failure modes worth naming, because they are easy to fall into while revie
 - Compare new state flags, caches, or validity/exactness markers against existing invalidation paths, where the subsystem has any.
 - When reviewing iterative fixes, do a final shape pass over the full diff instead of only the last patch. Check whether earlier fixes introduced now-unnecessary helpers, duplicate branches, awkward names, parameter bloat, or exposed APIs that can be simplified after later changes.
 - For shared behavior extracted from duplicated code, re-check every old caller against the new shared path. Confirm that the extraction preserved secondary behavior such as cache invalidation, cleanup, logging, error messages, and retry limits.
-- Check behavior across the states/environments this subsystem actually distinguishes (e.g. in-memory vs. persisted, single vs. multi-connection, local vs. remote storage) — see the core-specific list below for the full storage/transaction state matrix.
+- Check behavior across the states/environments this subsystem actually distinguishes (e.g. in-memory vs. persisted, single vs. multi-connection, local vs. remote storage) (the site file may give a fuller state matrix per repo).
 - Use targeted probes to answer a concrete question. If a probe finds a breakage, add the minimal repro (see Workflow step 9) before reporting it unless the user asks otherwise.
 - If no correctness bug is found, still report structural concerns that create maintenance risk or make future correctness bugs likely.
 - Run the added-prose sweep (see "Comments, Commit Messages, and Jargon") as its own step, not as a side effect of reading the diff for correctness.
@@ -261,7 +241,7 @@ Include:
 
 - PR number/title and branch/head checked (or "local diff, no PR" for the pre-PR case).
 - PR description verdict (sketch, match), with a suggested description if it falls short.
-- Iceberg comparison for delta/uc PRs, or "not applicable".
+- The site's per-repo sections, or "not applicable".
 - Build/test/probe commands run and outcomes, only if they were run.
 - PR feedback status, including "no PR feedback found" when applicable.
 - Any repro test added (see Workflow step 9 for where it goes).
@@ -270,13 +250,3 @@ Include:
 - A concise overall recommendation.
 
 Avoid long narrative. Keep the summary reviewer-ready and do not include instructions to post it.
-
-## DuckDB Core (duckdb/duckdb) Specifics
-
-Apply these *in addition to* the general Review Focus / Investigation Heuristics above, only when reviewing duckdb/duckdb core itself (not extensions or drivers):
-
-- Correctness: SQL semantics, transaction/storage guarantees, concurrency, serialization/deserialization, prepared/reused plans, verification-only behavior, optimizer rewrites across projections/aliases/unions, unsupported plan shapes.
-- State coverage: check behavior across in-memory, checkpointed, restarted, local-storage, transaction-local, and rollback states when the subsystem distinguishes them.
-- Validity/exactness markers: statistics "exactness" flags and similar cache-validity markers are a core-engine concept — compare against existing invalidation paths specifically.
-- Skip-mask config: check whether PR-added config skips mask behavior instead of testing it directly.
-- Duplication example subsystems: parser, binder, execution engine.
