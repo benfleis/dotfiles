@@ -15,3 +15,5 @@ vim.opt.clipboard = ""
 if vim.fn.has("mac") == 0 and (vim.env.SSH_TTY or vim.env.SSH_CONNECTION or vim.env.HERDR_ENV) then
    vim.g.clipboard = "osc52"
 end
+
+vim.opt.spelllang = { "en", "nl" }
