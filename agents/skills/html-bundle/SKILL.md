@@ -5,7 +5,8 @@ description: "Bundle related files, diffs and Markdown commentary into ONE self-
 
 # html-bundle
 
-`/opt/workspace/config/dotfiles/bin/html-bundle` (also `html-bundle` where dotfiles `bin/` is on PATH) makes one
+`html-bundle` (dotfiles `bin/`; where it is not on PATH, `$DOTFILES/bin/html-bundle`, by default
+`${WORKSPACE:-/opt/workspace}/config/dotfiles/bin/html-bundle`) makes one
 HTML page: one tab per file or diff, a top note and a note per tab, in Markdown. The page has no
 external resources and opens from `file://`. Needs only `uv`.
 
@@ -21,18 +22,19 @@ plain text.
 
 ## Where the output goes
 
-Next to the report it belongs to, with the same stem:
-`/opt/workspace/state/tasks/reviews/<YYYY-MM-DD>/<topic>.html` beside `<topic>.md`, or in the task's
-dir under `/opt/workspace/state/tasks/<task>/`. Keep the manifest beside it (`<topic>.toml`) so the
-page can be rebuilt. Never in the session scratchpad: the user opens these.
+Next to the report it belongs to, with the same stem: `<topic>.html` beside `<topic>.md`, in the
+task-notes dir of the work (a review's dir, or the task's dir). Keep the manifest beside it
+(`<topic>.toml`) so the page can be rebuilt. Never in the session scratchpad: the user opens these.
+Where the task notes live on this machine is in the site layer,
+`${AGENTS_SITE:-${WORKSPACE:-/opt/workspace}/config/agents/site}/html-bundle.md`; if it is absent, ask.
 
 ## How
 
 Quick, without per-file notes:
 
 ```sh
-/opt/workspace/config/dotfiles/bin/html-bundle -t "Title" --note "what to compare" a.py b.py c.py -o <dir>/<topic>.html
-/opt/workspace/config/dotfiles/bin/html-bundle -t "Title" old.py new.py --diff old.py new.py -o <dir>/<topic>.html
+html-bundle -t "Title" --note "what to compare" a.py b.py c.py -o <dir>/<topic>.html
+html-bundle -t "Title" old.py new.py --diff old.py new.py -o <dir>/<topic>.html
 ```
 
 With labels, per-file notes or diff options, write a TOML manifest:
@@ -56,10 +58,8 @@ ignore_space = true   # when the change re-indents
 ```
 
 ```sh
-/opt/workspace/config/dotfiles/bin/html-bundle <dir>/<topic>.toml
+html-bundle <dir>/<topic>.toml
 ```
-
-Example: `/opt/workspace/state/tasks/html-bundle/examples/ducktest-oo-conf.toml`.
 
 ## Notes are the value
 

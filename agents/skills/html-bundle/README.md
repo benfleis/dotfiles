@@ -25,26 +25,26 @@ Per-file notes, labels and diff options need a manifest.
 ## The manifest (TOML)
 
 ```toml
-title = "ducktest_conf.py: three object styles"
+title = "conf.py: three object styles"
 note = """
 The top comment, in **Markdown**.
 """
-root = "/opt/workspace/src/ducktest/driver-v0.5-oo-conf"  # file paths are relative to this; default: the manifest's dir
-output = "ducktest-oo-conf.html"                          # relative to the manifest; default: <manifest>.html
+root = "/abs/path/of/the/checkout"                       # file paths are relative to this; default: the manifest's dir
+output = "oo-conf.html"                                   # relative to the manifest; default: <manifest>.html
 
 [lang]           # optional: extension → language
 test = "sqllogictest"
 
 [[file]]         # a file tab
-path = "examples/httpfs/ducktest_conf.py"
+path = "examples/http/conf.py"
 label = "today"  # default: the file name
 lang = "python"  # default: from the extension
 render = false   # Markdown files (.md) are rendered by default; false shows the source (CLI: --md-source)
 note = """Markdown shown above the code."""
 
 [[file]]         # a diff tab
-old = "examples/httpfs/ducktest_conf.py"
-new = "experiments/oo-conf/c/httpfs_conf.py"
+old = "examples/http/conf.py"
+new = "experiments/oo-conf/c/http_conf.py"
 label = "today → (c)"
 ignore_space = true   # compare lines with whitespace normalized (like `git diff -w`)
 context = 3           # unchanged lines around each change; -1 shows the whole file
@@ -52,8 +52,8 @@ note = """..."""
 ```
 
 ```sh
-html-bundle examples/ducktest-oo-conf.toml          # writes examples/ducktest-oo-conf.html
-html-bundle examples/ducktest-oo-conf.toml -o x.html
+html-bundle examples/oo-conf.toml          # writes examples/oo-conf.html
+html-bundle examples/oo-conf.toml -o x.html
 ```
 
 `-t` and `--note` on the command line override the manifest's.
